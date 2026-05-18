@@ -24,3 +24,39 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+@keyframes ticker-scroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+@keyframes boot-progress {
+  from { width: 0%; }
+  to   { width: 100%; }
+}
+@keyframes fade-slide-down {
+  from { opacity: 0; transform: translateY(-10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%       { transform: scale(1.12); opacity: 0.8; }
+}
+@keyframes ekg {
+  0%   { stroke-dashoffset: 900; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes gauge-reveal {
+  from { stroke-dashoffset: var(--gauge-from, 314); }
+  to   { stroke-dashoffset: var(--gauge-to, 0); }
+}
+@keyframes count-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.6; }
+}
+
+.animate-ticker      { animation: ticker-scroll 28s linear infinite; }
+.animate-boot-bar    { animation: boot-progress 2.2s cubic-bezier(.4,0,.2,1) forwards; }
+.animate-fade-slide  { animation: fade-slide-down 0.3s ease-out; }
+.animate-heartbeat   { animation: heartbeat 1.6s ease-in-out infinite; }
+.animate-ekg         { animation: ekg 2.4s ease-out forwards; }
+.animate-count-pulse { animation: count-pulse 0.6s ease-in-out; }

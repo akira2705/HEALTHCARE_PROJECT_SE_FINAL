@@ -6,6 +6,7 @@ import threading
 import time
 import random
 import hashlib
+import re
 
 from logic import (
     calculate_complexity,
@@ -431,6 +432,64 @@ def update_logic_endpoint(formula: str):
 @app.get("/current_logic")
 def current_logic():
     return {"formula": get_current_formula()}
+
+
+@app.post("/analyze_code")
+def analyze_code(module: str, code: str):
+    """
+    Scan pasted source code for references to registered modules.
+    Auto-creates dependencies: `module` depends_on each detected module.
+    Returns detected references, newly created deps, and impact analysis.
+    """
+    module = module.strip()
+
+    with db_lock:
+        all_modules = [
+            row[0] for row in cursor.execute("SELECT name FROM modules").fetchall()
+        ]
+
+    detected = []
+    for m in all_modules:
+        if m == module:
+            continue
+        # match module name as a word boundary so "EMR" doesn't hit "EMRS"
+        if re.search(rf"\b{re.escape(m)}\b", code, re.IGNORECASE):
+            detected.append(m)
+
+    newly_created = []
+    with db_lock:
+        for dep in detected:
+            exists = cursor.execute(
+                "SELECT 1 FROM dependencies WHERE module=? AND depends_on=?",
+                (module, dep)
+            ).fetchone()
+            if not exists:
+                cursor.execute(
+                    "INSERT INTO dependencies VALUES (?, ?)",
+                    (module, dep)
+                )
+                newly_created.append(dep)
+        conn.commit()
+
+    # run impact analysis so dashboard picks up the new deps immediately
+    if cursor.execute("SELECT 1 FROM modules WHERE name=?", (module,)).fetchone():
+        impacted, risk, prob, decision, complexity, diff = run_impact_analysis(module)
+    else:
+        impacted, risk, prob, decision, complexity, diff = [], "LOW", 0.0, "N/A", 0.0, {}
+
+    return {
+        "module": module,
+        "detected_references": detected,
+        "newly_created_dependencies": newly_created,
+        "already_existed": [d for d in detected if d not in newly_created],
+        "impact": {
+            "impacted": impacted,
+            "risk": risk,
+            "probability": prob,
+            "decision": decision,
+            "complexity": complexity,
+        }
+    }
 
 
 @app.post("/simulate_logic_change")
